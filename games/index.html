@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101a2d">
+<title>Game Hub</title>
+<style>
+:root{color-scheme:dark;--accent:#ffd166;--muted:#aebbd0}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#284b70 0,#111d31 48%,#080e19 100%);color:#f7f9ff;font-family:Inter,system-ui,Arial,sans-serif}
+header{padding:58px 20px 34px;text-align:center}
+.eyebrow{display:inline-block;padding:6px 12px;border:1px solid #ffffff24;border-radius:99px;color:var(--accent);font-size:12px;letter-spacing:1.5px;text-transform:uppercase}
+h1{font-size:clamp(38px,7vw,68px);line-height:1;margin:18px 0 12px;letter-spacing:-2px}
+header p{margin:0;color:var(--muted);font-size:16px}
+main{width:min(1120px,calc(100% - 32px));margin:0 auto 60px}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:10px 0 22px}
+.toolbar h2{font-size:20px;margin:0}
+input{width:min(100%,300px);padding:12px 15px;border:1px solid #ffffff25;border-radius:12px;background:#ffffff0d;color:white;font:inherit;outline:none}
+input:focus{border-color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:18px}
+.card{overflow:hidden;border:1px solid #ffffff20;border-radius:18px;background:linear-gradient(145deg,#ffffff12,#ffffff06);transition:transform .18s,border-color .18s;display:flex;flex-direction:column;min-height:280px}
+.card:hover{transform:translateY(-4px);border-color:#ffd16688}
+.art{height:150px;display:grid;place-items:center;background:radial-gradient(circle at 50% 45%,#345779,#14253d 72%);font-size:76px;position:relative}
+.art:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#101a2d55,transparent 65%)}
+.tag{position:absolute;z-index:1;top:12px;left:12px;padding:5px 9px;border-radius:99px;background:#07111dcc;border:1px solid #ffffff28;font-size:11px;color:var(--accent)}
+.cardbody{padding:17px;display:flex;flex-direction:column;flex:1}
+.card h3{margin:0 0 7px;font-size:19px}
+.card p{margin:0 0 18px;color:var(--muted);font-size:14px;line-height:1.5;flex:1}
+.play{display:block;text-align:center;text-decoration:none;background:var(--accent);color:#241b0b;padding:11px 14px;border-radius:10px;font-weight:850}
+.play:hover{filter:brightness(1.08)}
+.empty{grid-column:1/-1;text-align:center;padding:45px 20px;color:var(--muted);border:1px dashed #ffffff30;border-radius:16px}
+footer{text-align:center;color:#71819a;font-size:12px;padding:0 16px 25px}
+@media(max-width:560px){header{padding-top:42px}.toolbar{align-items:stretch}.toolbar input{width:100%}}
+</style>
+</head>
+<body>
+<header>
+  <span class="eyebrow">YOUR ARCADE · PLAY ANYTIME</span>
+  <h1>GAME HUB</h1>
+  <p>Όλα τα παιχνίδια μας, σε ένα μέρος.</p>
+</header>
+<main>
+  <div class="toolbar">
+    <h2>🎮 Τα παιχνίδια</h2>
+    <input id="search" type="search" placeholder="Αναζήτηση παιχνιδιού..." aria-label="Αναζήτηση παιχνιδιού">
+  </div>
+  <section class="grid" id="gameGrid" aria-live="polite">
+    <div class="empty">Φόρτωση παιχνιδιών...</div>
+  </section>
+</main>
+<footer>GAME HUB · Περισσότερα παιχνίδια σύντομα.</footer>
+<script>
+(() => {
+  const grid = document.getElementById("gameGrid");
+  const search = document.getElementById("search");
+  let games = [];
+
+  function render() {
+    const term = search.value.trim().toLocaleLowerCase("el");
+    const filtered = games.filter(game =>
+      `${game.title} ${game.description} ${game.category}`.toLocaleLowerCase("el").includes(term)
+    );
+    grid.replaceChildren();
+    if (!filtered.length) {
+      const empty = document.createElement("div");
+      empty.className = "empty";
+      empty.textContent = "Δεν βρέθηκε παιχνίδι με αυτή την αναζήτηση.";
+      grid.appendChild(empty);
+      return;
+    }
+    for (const game of filtered) {
+      const card = document.createElement("article");
+      card.className = "card";
+      const art = document.createElement("div");
+      art.className = "art";
+      art.setAttribute("aria-hidden", "true");
+      art.textContent = game.emoji || "🕹️";
+      const tag = document.createElement("span");
+      tag.className = "tag";
+      tag.textContent = game.category || "Game";
+      art.appendChild(tag);
+
+      const body = document.createElement("div");
+      body.className = "cardbody";
+      const title = document.createElement("h3");
+      title.textContent = game.title;
+      const desc = document.createElement("p");
+      desc.textContent = game.description || "Ένα από τα παιχνίδια μας.";
+      const link = document.createElement("a");
+      link.className = "play";
+      link.href = game.url;
+      link.textContent = "ΠΑΙΞΕ ΤΩΡΑ →";
+      body.append(title, desc, link);
+      card.append(art, body);
+      grid.appendChild(card);
+    }
+  }
+
+  search.addEventListener("input", render);
+  fetch("games.json")
+    .then(response => {
+      if (!response.ok) throw new Error("Δεν βρέθηκε το games.json");
+      return response.json();
+    })
+    .then(data => {
+      games = Array.isArray(data) ? data.filter(g => g && g.title && g.url) : [];
+      render();
+    })
+    .catch(() => {
+      grid.innerHTML = '<div class="empty">Δεν ήταν δυνατή η φόρτωση της λίστας παιχνιδιών. Έλεγξε ότι υπάρχει το <code>games.json</code> δίπλα στο <code>index.html</code>.</div>';
+    });
+})();
+</script>
+</body>
+</html>
