@@ -7,5 +7,14 @@
     "url": "games/santa-vs-teratakia/",
     "emoji": "🎅",
     "status": "available"
+  },
+  {
+    "id": "santa-tsoureki-catch",
+    "title": "Santa Tsoureki Catch",
+    "description": "Βοήθησε τον Άγιο Βασίλη να πιάσει τα τσουρέκια που πέφτουν από τον ουρανό!",
+    "category": "Arcade",
+    "url": "santa-tsoureki-catch/",
+    "emoji": "🥨",
+    "status": "available"
   }
 ]
