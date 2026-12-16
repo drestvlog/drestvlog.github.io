@@ -1,20 +1,5 @@
 [
-  {
-    "id": "santa-vs-teratakia",
-    "title": "Santa vs. Τερατάκια",
-    "description": "Πέτα τσουρέκια στα ξωτικά πριν ξεφύγουν!",
-    "category": "Arcade",
-    "url": "santa-vs-teratakia/",
-    "emoji": "🎅",
-    "status": "available"
-  },
-  {
-    "id": "santa-tsoureki-catch",
-    "title": "Santa Tsoureki Catch",
-    "description": "Βοήθησε τον Άγιο Βασίλη να πιάσει τα τσουρέκια που πέφτουν από τον ουρανό!",
-    "category": "Arcade",
-    "url": "santa-tsoureki-catch/",
-    "emoji": "🥨",
-    "status": "available"
-  }
+  {"id":"santa-vs-teratakia","title":"Santa vs. Τερατάκια","description":"Πέτα τσουρέκια στα ξωτικά πριν ξεφύγουν!","category":"Arcade","url":"santa-vs-teratakia/","emoji":"🎅","status":"available"},
+  {"id":"santa-tsoureki-catch","title":"Santa Tsoureki Catch","description":"Βοήθησε τον Άγιο Βασίλη να πιάσει τα τσουρέκια που πέφτουν από τον ουρανό!","category":"Arcade","url":"santa-tsoureki-catch/","emoji":"🥨","status":"available"},
+  {"id":"clucky-flight","title":"Clucky Flight","description":"Πέτα με την κότα ανάμεσα από τα εμπόδια και κυνήγησε το high score!","category":"Arcade","url":"clucky-flight/","emoji":"🐔","status":"available"}
 ]
