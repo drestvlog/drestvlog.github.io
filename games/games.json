@@ -16,5 +16,14 @@
     "url": "santa-tsoureki-catch/",
     "emoji": "🥨",
     "status": "available"
+  },
+  {
+    "id": "clucky-flight",
+    "title": "Κότα πετάει",
+    "description": "Πέτα με την κότα ανάμεσα από τα εμπόδια και κυνήγησε το high score!",
+    "category": "Arcade",
+    "url": "clucky-flight/",
+    "emoji": "🐔",
+    "status": "available"
   }
 ]
