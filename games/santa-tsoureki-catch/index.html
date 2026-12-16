@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#10172b">
+<title>Santa Tsoureki Catch</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10172b;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#fff}body{display:grid;place-items:center}.game{position:relative;width:min(100vw,1100px);height:min(100dvh,720px);overflow:hidden;background:linear-gradient(#10172b 0%,#1d3454 58%,#274c59 100%);isolation:isolate}canvas{width:100%;height:100%;display:block;touch-action:none}.hud{position:absolute;inset:16px 18px auto;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;gap:12px}.pill{background:#07101dcc;border:1px solid #ffffff26;border-radius:14px;padding:9px 14px;min-width:100px;backdrop-filter:blur(8px);box-shadow:0 6px 24px #0003}.label{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#b9c9dc}.value{font-size:25px;font-weight:850;line-height:1.15}.right{display:flex;gap:8px;text-align:right}.overlay{position:absolute;inset:0;display:grid;place-items:center;padding:22px;background:#07101b88}.panel{width:min(440px,94%);text-align:center;padding:30px 24px;border:1px solid #ffffff30;border-radius:24px;background:linear-gradient(145deg,#172b43f5,#0b1425f5);box-shadow:0 24px 80px #0008}.panel .emoji{font-size:54px}.panel h1{font-size:clamp(28px,6vw,42px);line-height:1.05;margin:8px 0 12px}.panel p{color:#c6d3e2;line-height:1.55;margin:0 0 20px}.btn{border:0;border-radius:14px;padding:14px 24px;background:#f4b942;color:#251708;font-weight:900;font-size:17px;cursor:pointer;box-shadow:0 5px 0 #b7771b;min-height:48px}.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #b7771b}.hint{font-size:12px!important;color:#9eb0c4!important;margin-top:16px!important}.hidden{display:none}.mobile-controls{position:absolute;bottom:15px;left:0;right:0;display:flex;justify-content:space-between;padding:0 18px;pointer-events:none}.mobile-controls button{pointer-events:auto;width:64px;height:58px;border-radius:18px;border:1px solid #ffffff50;background:#07101b99;color:#fff;font-size:26px;font-weight:900;touch-action:none}@media(min-width:850px){.mobile-controls{display:none}}
+</style>
+</head>
+<body>
+<div class="game" id="game">
+<canvas id="canvas" aria-label="Παιχνίδι όπου ο Άγιος Βασίλης πιάνει τσουρέκια"></canvas>
+<div class="hud"><div class="pill"><div class="label">Σκορ</div><div class="value" id="score">0</div></div><div class="right"><div class="pill"><div class="label">Ρεκόρ</div><div class="value" id="best">0</div></div><div class="pill"><div class="label">Χαμένα</div><div class="value"><span id="missed">0</span>/5</div></div></div></div>
+<div class="mobile-controls"><button id="left" aria-label="Αριστερά">◀</button><button id="right" aria-label="Δεξιά">▶</button></div>
+<div class="overlay" id="overlay"><div class="panel"><div class="emoji">🎅🥨</div><h1 id="headline">Santa Tsoureki Catch</h1><p id="message">Βοήθησε τον Άγιο Βασίλη να πιάσει τα τσουρέκια! Κινήσου δεξιά και αριστερά και μην αφήσεις να χαθούν 5.</p><button class="btn" id="start">ΠΑΙΞΕ</button><p class="hint">Πληκτρολόγιο: ← → ή A / D · Κινητό: κουμπιά ή σύρε τον Άγιο Βασίλη</p></div></div>
+</div>
+<script>
+(()=>{
+const canvas=document.getElementById('canvas'),ctx=canvas.getContext('2d'),game=document.getElementById('game');
+const santa=new Image(),bread=new Image();santa.src='assets/santa.webp';bread.src='assets/tsoureki.webp';
+const $=id=>document.getElementById(id);
+let W=0,H=0,dpr=1,playerX=.5,score=0,missed=0,best=Number(localStorage.getItem('santaTsourekiBest')||0),drops=[],running=false,last=0,spawn=0,speed=155,keys={},touchDir=0,raf=0,stars=[];
+$('best').textContent=best;
+function resize(){const r=game.getBoundingClientRect();W=r.width;H=r.height;dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);stars=Array.from({length:Math.max(30,Math.floor(W/15))},()=>({x:Math.random()*W,y:Math.random()*H*.68,r:Math.random()*1.8+.4,a:Math.random()*.55+.2}));}
+addEventListener('resize',resize);resize();
+function drawBackground(){const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#10172b');g.addColorStop(.7,'#1d3a54');g.addColorStop(1,'#244d59');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);for(const s of stars){ctx.globalAlpha=s.a;ctx.fillStyle='#fff4d6';ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1;ctx.fillStyle='#ffffff12';for(let i=0;i<5;i++){let x=(i*W/4+35)%W;ctx.beginPath();ctx.arc(x,H*.18,34+i%3*12,0,Math.PI*2);ctx.fill()}ctx.fillStyle='#d9f0ff';ctx.fillRect(0,H-15,W,15);ctx.fillStyle='#fff';for(let x=0;x<W;x+=42){ctx.beginPath();ctx.moveTo(x,H-15);ctx.lineTo(x+21,H-15);ctx.lineTo(x+10,H-4);ctx.closePath();ctx.fill()}}
+function santaBox(){const h=Math.min(H*.52,350),w=h*.75;return{x:playerX*W-w/2,y:H-25-h,w,h}}
+function draw(){drawBackground();const p=santaBox();if(santa.complete&&santa.naturalWidth)ctx.drawImage(santa,p.x,p.y,p.w,p.h);else{ctx.fillStyle='#d22';ctx.fillRect(p.x,p.y,p.w,p.h)}
+for(const d of drops){if(bread.complete&&bread.naturalWidth)ctx.drawImage(bread,d.x-d.w/2,d.y-d.h/2,d.w,d.h);else{ctx.fillStyle='#c98a42';ctx.beginPath();ctx.ellipse(d.x,d.y,d.w/2,d.h/2,0,0,Math.PI*2);ctx.fill()}}
+}
+function update(dt){if(keys.ArrowLeft||keys.a||keys.A||touchDir<0)playerX-=dt*.72;if(keys.ArrowRight||keys.d||keys.D||touchDir>0)playerX+=dt*.72;playerX=Math.max(.07,Math.min(.93,playerX));speed=155+Math.min(score,100)*3.2;spawn+=dt;const interval=Math.max(.42,1.15-score*.008);if(spawn>=interval){spawn=0;const w=Math.min(92,W*.17);drops.push({x:W*(.08+Math.random()*.84),y:-45,w,h:w*.48,vy:speed*(.85+Math.random()*.55),rot:(Math.random()-.5)*.12})}
+const p=santaBox(),catchX=p.x+p.w*.68,catchY=p.y+p.h*.48,catchW=p.w*.3,catchH=p.h*.22;
+for(let i=drops.length-1;i>=0;i--){const d=drops[i];d.y+=d.vy*dt;d.rot+=dt*.35;
+if(d.x+d.w*.28>catchX&&d.x-d.w*.28<catchX+catchW&&d.y+d.h*.25>catchY&&d.y-d.h*.25<catchY+catchH){drops.splice(i,1);score++;$('score').textContent=score;continue}
+if(d.y-d.h/2>H-12){drops.splice(i,1);missed++;$('missed').textContent=missed;if(missed>=5){endGame();return}}
+}}
+function loop(t){if(!running)return;const dt=Math.min((t-last)/1000||0,.035);last=t;update(dt);draw();if(running)raf=requestAnimationFrame(loop)}
+function startGame(){cancelAnimationFrame(raf);score=0;missed=0;drops=[];spawn=0;speed=155;playerX=.5;$('score').textContent='0';$('missed').textContent='0';$('overlay').classList.add('hidden');running=true;last=performance.now();raf=requestAnimationFrame(loop)}
+function endGame(){running=false;cancelAnimationFrame(raf);if(score>best){best=score;localStorage.setItem('santaTsourekiBest',best);$('best').textContent=best}$('headline').textContent='Τέλος παιχνιδιού!';$('message').textContent='Έπιασες '+score+' τσουρέκια. '+(score>=best?'Νέο προσωπικό ρεκόρ!':'Προσωπικό ρεκόρ: '+best+'.')+' Μπορείς να προσπαθήσεις ξανά!';$('start').textContent='ΞΑΝΑΠΑΙΞΕ';$('overlay').classList.remove('hidden')}
+$('start').addEventListener('click',startGame);
+addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();keys[e.key]=true;if(!running&&e.key==='Enter')startGame()});
+addEventListener('keyup',e=>keys[e.key]=false);
+function hold(btn,dir){const el=$(btn);el.addEventListener('pointerdown',e=>{e.preventDefault();touchDir=dir;el.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,()=>{if(touchDir===dir)touchDir=0}))}
+hold('left',-1);hold('right',1);
+let dragging=false;canvas.addEventListener('pointerdown',e=>{dragging=true;movePointer(e)});canvas.addEventListener('pointermove',e=>{if(dragging)movePointer(e)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>canvas.addEventListener(ev,()=>dragging=false));
+function movePointer(e){const r=canvas.getBoundingClientRect();playerX=Math.max(.07,Math.min(.93,(e.clientX-r.left)/r.width))}
+draw();
+})();
+</script>
+</body></html>
