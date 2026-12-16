@@ -3,7 +3,7 @@
     "id": "santa-vs-teratakia",
     "title": "Santa vs. Τερατάκια",
     "description": "Πέτα τσουρέκια στα ξωτικά πριν ξεφύγουν!",
-    "category": "Arcade",
+    "category": "Christmas",
     "url": "santa-vs-teratakia/",
     "emoji": "🎅",
     "status": "available"
@@ -12,7 +12,7 @@
     "id": "santa-tsoureki-catch",
     "title": "Santa Tsoureki Catch",
     "description": "Βοήθησε τον Άγιο Βασίλη να πιάσει τα τσουρέκια που πέφτουν από τον ουρανό!",
-    "category": "Arcade",
+    "category": "Christmas",
     "url": "santa-tsoureki-catch/",
     "emoji": "🥨",
     "status": "available"
