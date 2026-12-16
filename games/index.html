@@ -36,7 +36,7 @@ footer{text-align:center;color:#71819a;font-size:12px;padding:0 16px 25px}
 </head>
 <body>
 <header>
-  <span class="eyebrow">YOUR ARCADE · PLAY ANYTIME</span>
+  <span class="eyebrow" id="currentDateTime"></span>
   <h1>drestvlog games</h1>
   <p>Όλα τα παιχνίδια μας, σε ένα μέρος.</p>
 </header>
@@ -52,6 +52,28 @@ footer{text-align:center;color:#71819a;font-size:12px;padding:0 16px 25px}
 <footer>GAME HUB · Περισσότερα παιχνίδια σύντομα.</footer>
 <script>
 (() => {
+  const dateTimeLabel = document.getElementById("currentDateTime");
+  const dateFormatter = new Intl.DateTimeFormat("el-GR", {
+    timeZone: "Europe/Athens",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric"
+  });
+  const timeFormatter = new Intl.DateTimeFormat("el-GR", {
+    timeZone: "Europe/Athens",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false
+  });
+  function updateDateTime() {
+    const now = new Date();
+    dateTimeLabel.textContent = dateFormatter.format(now) + " · " + timeFormatter.format(now);
+  }
+  updateDateTime();
+  setInterval(updateDateTime, 1000);
+
   const grid = document.getElementById("gameGrid");
   const search = document.getElementById("search");
   let games = [];
