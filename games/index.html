@@ -1,1 +1,270 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#10233b">
+<title>Santa vs. Τερατάκια</title>
+<style>
+:root{color-scheme:dark;--gold:#ffd166}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:18px;background:radial-gradient(circle at 50% 12%,#31577b,#101a2d 68%,#080e19);color:#fff;font-family:system-ui,Arial,sans-serif}
+.wrap{width:min(100%,1000px)}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:clamp(22px,4vw,34px);margin:0;color:var(--gold)}
+.stats{display:flex;gap:9px;flex-wrap:wrap}
+.stat{background:#ffffff12;border:1px solid #ffffff25;border-radius:12px;padding:8px 13px;font-weight:750}
+.stage{position:relative}
+canvas{width:100%;aspect-ratio:16/9;display:block;border:2px solid #ffffff35;border-radius:18px;background:#152b45;box-shadow:0 18px 55px #0008;touch-action:manipulation}
+.message{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.panel{background:#0b1725ed;border:1px solid #ffffff40;border-radius:18px;padding:24px;width:min(88%,440px);box-shadow:0 12px 45px #0009}
+.panel h2{color:var(--gold);margin:0 0 8px;font-size:clamp(25px,5vw,38px)}
+.panel p{margin:0 0 16px;color:#e4edf8;line-height:1.5}
+button{border:0;border-radius:10px;padding:12px 22px;background:var(--gold);color:#251b0b;font-weight:850;cursor:pointer;font-size:16px}
+button:hover{filter:brightness(1.08)}
+.hidden{display:none!important}
+.below{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-top:12px}
+#resetBest{font-size:13px;padding:9px 13px}
+.hint{color:#d5e0ee;font-size:13px;line-height:1.5;margin-top:10px}
+@media(max-width:560px){body{padding:9px}.stat{padding:7px 9px;font-size:13px}.panel{padding:16px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>🎅 Santa vs. Τερατάκια</h1>
+  <div class="stats" aria-live="polite">
+    <div class="stat">Σκορ: <span id="score">0</span></div>
+    <div class="stat">High score: <span id="best">0</span></div>
+    <div class="stat">Διέφυγαν: <span id="escaped">0</span>/5</div>
+  </div>
+</header>
 
+<div class="stage">
+  <canvas id="game" width="960" height="540" aria-label="Παιχνίδι: ο Άγιος Βασίλης πετάει τσουρέκια στα ξωτικά"></canvas>
+  <div class="message" id="startScreen">
+    <div class="panel">
+      <h2>Santa vs. Τερατάκια</h2>
+      <p>Σταμάτησε τα ξωτικά με τσουρέκια! Αν ξεφύγουν 5, τελειώνει το παιχνίδι.</p>
+      <button id="startBtn">Έναρξη παιχνιδιού</button>
+    </div>
+  </div>
+  <div class="message hidden" id="endScreen">
+    <div class="panel">
+      <h2>Game Over!</h2>
+      <p id="finalText"></p>
+      <button id="restartBtn">Παίξε ξανά</button>
+    </div>
+  </div>
+</div>
+
+<div class="below">
+  <span class="hint">Τα custom γραφικά φορτώνονται από τον φάκελο <code>assets</code>.</span>
+  <button id="resetBest">Reset high score</button>
+</div>
+<div class="hint">
+  Χειρισμός: κούνησε το ποντίκι ή το δάχτυλο πάνω/κάτω για να στοχεύσεις και κάνε κλικ ή tap για βολή.
+  Εναλλακτικά: W / S ή ↑ / ↓ για κίνηση και Space για βολή.
+</div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const canvas = document.getElementById("game");
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height;
+  const $ = id => document.getElementById(id);
+  const scoreEl = $("score"), bestEl = $("best"), escapedEl = $("escaped");
+  const startScreen = $("startScreen"), endScreen = $("endScreen");
+
+  // Τα paths είναι σχετικά, ώστε να λειτουργούν και σε GitHub Pages.
+  const loadImage = src => {
+    const img = new Image();
+    img.src = src;
+    return img;
+  };
+  const assets = {
+    santa: loadImage("assets/santa.webp"),
+    bread: loadImage("assets/bread.webp"),
+    elves: [
+      loadImage("assets/elf1.webp"),
+      loadImage("assets/elf2.webp"),
+      loadImage("assets/elf3.webp")
+    ]
+  };
+
+  const BEST_KEY = "santaTsourekiHighScore_v2";
+  let best = 0;
+  try { best = Number(localStorage.getItem(BEST_KEY) || 0) || 0; } catch (_) {}
+  bestEl.textContent = best;
+
+  let running = false, score = 0, escaped = 0, santaY = H / 2;
+  let monsters = [], breads = [], particles = [];
+  let lastTime = 0, spawnTimer = 0, shotCooldown = 0, elapsed = 0;
+  const keys = Object.create(null);
+  const rand = (a,b) => a + Math.random() * (b-a);
+
+  function updateHUD() {
+    scoreEl.textContent = score;
+    bestEl.textContent = best;
+    escapedEl.textContent = escaped;
+  }
+  function resetGame() {
+    score = 0; escaped = 0; santaY = H/2;
+    monsters = []; breads = []; particles = [];
+    spawnTimer = 0.65; shotCooldown = 0; elapsed = 0;
+    updateHUD();
+  }
+  function startGame() {
+    resetGame();
+    running = true;
+    startScreen.classList.add("hidden");
+    endScreen.classList.add("hidden");
+    lastTime = performance.now();
+    requestAnimationFrame(loop);
+  }
+  function endGame() {
+    running = false;
+    $("finalText").textContent = `Σκορ: ${score} · High score: ${best}`;
+    endScreen.classList.remove("hidden");
+  }
+  $("startBtn").addEventListener("click", startGame);
+  $("restartBtn").addEventListener("click", startGame);
+  $("resetBest").addEventListener("click", () => {
+    if (confirm("Να μηδενιστεί το high score σε αυτόν τον browser;")) {
+      best = 0;
+      try { localStorage.setItem(BEST_KEY, "0"); } catch (_) {}
+      updateHUD();
+    }
+  });
+
+  function setSantaFromPointer(e) {
+    const rect = canvas.getBoundingClientRect();
+    santaY = Math.max(100, Math.min(H-100, (e.clientY-rect.top)*H/rect.height));
+  }
+  canvas.addEventListener("pointermove", e => { if (running) setSantaFromPointer(e); });
+  canvas.addEventListener("pointerdown", e => {
+    if (!running) return;
+    setSantaFromPointer(e);
+    shoot();
+  });
+  window.addEventListener("keydown", e => {
+    keys[e.key.toLowerCase()] = true;
+    if ([" ","ArrowUp","ArrowDown"].includes(e.key)) e.preventDefault();
+    if (e.code === "Space" && running) shoot();
+  });
+  window.addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
+
+  function shoot() {
+    if (shotCooldown > 0) return;
+    breads.push({x:155, y:santaY-7, vx:590, w:66, h:34});
+    shotCooldown = 0.2;
+  }
+  function spawnMonster() {
+    const difficulty = Math.min(1.7, elapsed/80);
+    const elf = assets.elves[Math.floor(Math.random()*assets.elves.length)];
+    monsters.push({
+      x:W+65, y:rand(95,H-100), w:91, h:126,
+      vx:rand(145,195)+difficulty*42,
+      vy:rand(-38,38), phase:rand(0,Math.PI*2), image:elf
+    });
+  }
+  function burst(x,y) {
+    for(let i=0;i<16;i++) particles.push({x,y,vx:rand(-150,150),vy:rand(-150,150),life:rand(.25,.6)});
+  }
+  function update(dt) {
+    elapsed += dt;
+    shotCooldown = Math.max(0, shotCooldown-dt);
+    if (keys.arrowup || keys.w) santaY -= 320*dt;
+    if (keys.arrowdown || keys.s) santaY += 320*dt;
+    santaY = Math.max(100,Math.min(H-100,santaY));
+
+    spawnTimer -= dt;
+    const spawnEvery = Math.max(.58,1.42-elapsed*.006);
+    if (spawnTimer <= 0) { spawnMonster(); spawnTimer = spawnEvery; }
+
+    for (const b of breads) b.x += b.vx*dt;
+    breads = breads.filter(b => b.x < W+70);
+
+    for (const m of monsters) {
+      m.x -= m.vx*dt;
+      m.y += Math.sin(elapsed*2+m.phase)*m.vy*dt;
+      m.y = Math.max(75,Math.min(H-80,m.y));
+    }
+
+    for (let i=monsters.length-1;i>=0;i--) {
+      const m = monsters[i];
+      let hit = false;
+      for (let j=breads.length-1;j>=0;j--) {
+        const b = breads[j];
+        const dx = m.x-b.x, dy = m.y-b.y;
+        if (Math.hypot(dx,dy) < 39) {
+          breads.splice(j,1); monsters.splice(i,1);
+          score += 10; burst(m.x,m.y); hit = true;
+          if (score > best) {
+            best = score;
+            try { localStorage.setItem(BEST_KEY,String(best)); } catch (_) {}
+          }
+          break;
+        }
+      }
+      if (!hit && m.x < -65) {
+        monsters.splice(i,1);
+        escaped++;
+        if (escaped >= 5) { updateHUD(); endGame(); return; }
+      }
+    }
+    for (const p of particles) { p.x+=p.vx*dt; p.y+=p.vy*dt; p.life-=dt; }
+    particles = particles.filter(p => p.life>0);
+    updateHUD();
+  }
+
+  function drawBackground() {
+    const g=ctx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,"#1d4568"); g.addColorStop(1,"#0b1729");
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle="#fff";
+    for(let i=0;i<78;i++) {
+      const x=(i*173+elapsed*9)%W, y=(i*97)%H;
+      ctx.globalAlpha=.25+(i%4)*.12;
+      ctx.beginPath(); ctx.arc(x,y,1.5,0,Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha=1;
+    ctx.fillStyle="#dceefa"; ctx.fillRect(0,H-13,W,13);
+  }
+  function drawImageOrEmoji(img,x,y,w,h,emoji) {
+    if (img && img.complete && img.naturalWidth) {
+      ctx.drawImage(img,x-w/2,y-h/2,w,h);
+    } else {
+      ctx.font=`${Math.min(w,h)*.75}px sans-serif`;
+      ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(emoji,x,y);
+    }
+  }
+  function draw() {
+    drawBackground();
+    drawImageOrEmoji(assets.santa,105,santaY,124,166,"🎅");
+    for (const b of breads) drawImageOrEmoji(assets.bread,b.x,b.y,b.w,b.h,"🥨");
+    for (const m of monsters) drawImageOrEmoji(m.image,m.x,m.y,m.w,m.h,"👾");
+    for (const p of particles) {
+      ctx.globalAlpha=Math.max(0,p.life*2);
+      ctx.fillStyle="#ffd166";
+      ctx.beginPath(); ctx.arc(p.x,p.y,4,0,Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha=1;
+    ctx.fillStyle="#ffffffbb"; ctx.font="15px system-ui"; ctx.textAlign="left";
+    ctx.fillText("Στόχευσε και πέτα τσουρέκια!",18,27);
+  }
+  function loop(now) {
+    if (!running) return;
+    const dt=Math.min(.033,(now-lastTime)/1000);
+    lastTime=now;
+    update(dt); draw();
+    if (running) requestAnimationFrame(loop);
+  }
+  drawBackground();
+  drawImageOrEmoji(assets.santa,105,H/2,124,166,"🎅");
+})();
+</script>
+</body>
+</html>
