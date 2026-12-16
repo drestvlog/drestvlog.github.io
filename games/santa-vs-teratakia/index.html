@@ -27,7 +27,19 @@ button:hover{filter:brightness(1.08)}
 #resetBest{font-size:13px;padding:9px 13px}
 .hint{color:#d5e0ee;font-size:13px;line-height:1.5;margin-top:10px}
 @media(max-width:560px){body{padding:9px}.stat{padding:7px 9px;font-size:13px}.panel{padding:16px}}
-.gamehub-back{position:fixed;top:12px;left:12px;z-index:10000;display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border:1px solid #ffffff65;border-radius:12px;background:#102238eF;color:#fff;text-decoration:none;font:800 14px/1 system-ui,sans-serif;box-shadow:0 4px 14px #0004;backdrop-filter:blur(8px)}.gamehub-back:hover{background:#234565}.gamehub-back:focus-visible{outline:3px solid #ffd166;outline-offset:3px}</style>
+.gamehub-back{position:fixed;top:12px;left:12px;z-index:10000;display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border:1px solid #ffffff65;border-radius:12px;background:#102238eF;color:#fff;text-decoration:none;font:800 14px/1 system-ui,sans-serif;box-shadow:0 4px 14px #0004;backdrop-filter:blur(8px)}.gamehub-back:hover{background:#234565}.gamehub-back:focus-visible{outline:3px solid #ffd166;outline-offset:3px}
+/* FULLSCREEN 16:9 GAME VIEW */
+html,body{width:100%;height:100%;min-height:0;overflow:hidden}
+body{display:block;padding:0}
+.wrap{width:100vw;height:100dvh;max-width:none}
+header{position:absolute;z-index:5;top:10px;left:0;right:0;padding:48px 18px 0;margin:0;pointer-events:none}
+header h1,.stats,.stat{pointer-events:auto}
+.stage{position:fixed;inset:0;width:100vw;height:100dvh}
+canvas{width:100%;height:100%;aspect-ratio:auto;border:0;border-radius:0;box-shadow:none}
+.below{position:fixed;z-index:6;right:16px;bottom:12px;margin:0}
+.hint{position:fixed;z-index:5;left:16px;bottom:14px;margin:0;padding:7px 10px;border-radius:9px;background:#081525bb;max-width:70vw}
+@media(max-width:700px){header{padding:48px 10px 0;gap:6px}header h1{font-size:19px}.stat{padding:6px 8px;font-size:12px}.hint{font-size:11px;max-width:78vw}.below{bottom:8px;right:8px}#resetBest{font-size:11px;padding:7px 9px}}
+</style>
 </head>
 <body><a class="gamehub-back" href="../" aria-label="Επιστροφή στο Game Hub">← Game Hub</a>
 <div class="wrap">
