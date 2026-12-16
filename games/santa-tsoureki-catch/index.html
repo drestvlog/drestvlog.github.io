@@ -19,7 +19,7 @@
 <script>
 (()=>{
 const canvas=document.getElementById('canvas'),ctx=canvas.getContext('2d'),game=document.getElementById('game');
-const santa=new Image(),bread=new Image();santa.src='assets/santa.webp';bread.src='assets/tsoureki.webp';
+const santa=new Image(),bread=new Image();santa.src='assets/santa.webp';bread.src='assets/bread.webp';
 const $=id=>document.getElementById(id);
 let W=0,H=0,dpr=1,playerX=.5,score=0,missed=0,best=Number(localStorage.getItem('santaTsourekiBest')||0),drops=[],running=false,last=0,spawn=0,speed=155,keys={},touchDir=0,raf=0,stars=[];
 $('best').textContent=best;
