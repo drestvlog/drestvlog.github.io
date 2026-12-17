@@ -1,16 +1,53 @@
 <!doctype html><html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#17251b"><title>Κενέρους: Η Κατσικοκαταδίωξη</title><style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101810;color:#fff;font-family:system-ui,Arial,sans-serif}canvas{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,calc(100dvh * 16 / 9));height:min(100dvh,calc(100vw * 9 / 16));display:block;touch-action:none;background:#17251b;box-shadow:0 12px 50px #0009}.hud{position:fixed;z-index:3;top:14px;left:50%;transform:translateX(-50%);display:flex;gap:10px;pointer-events:none}.pill{padding:8px 15px;border-radius:12px;background:#102014d9;border:1px solid #ffffff35;font-weight:850}.overlay{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:20px;background:#050905b8}.panel{width:min(520px,94vw);padding:30px 24px;text-align:center;border:1px solid #ffffff45;border-radius:20px;background:linear-gradient(145deg,#263a29f5,#111b13f5);box-shadow:0 20px 70px #000a}.panel h1{font-size:clamp(28px,6vw,46px);margin:0 0 12px;color:#f4d28a}.panel p{line-height:1.55;color:#d9e3d6}.btn{border:0;border-radius:12px;padding:13px 26px;background:#f4d28a;color:#241b0b;font-size:17px;font-weight:950;cursor:pointer}.hidden{display:none!important}.wasted{font-size:clamp(54px,12vw,100px);font-weight:1000;letter-spacing:5px;color:#d51f25;text-shadow:5px 5px 0 #111,-2px -2px 0 #fff;line-height:1;margin:0 0 12px;transform:rotate(-5deg)}.deadtext{font-size:clamp(18px,3vw,26px);font-weight:950;color:#fff;margin:12px 0 22px;text-shadow:0 3px 4px #000}.back{position:fixed;z-index:10;top:12px;left:12px;width:48px;height:48px;display:grid;place-items:center;border:1px solid #ffffff70;border-radius:13px;background:#102238ef;color:#fff;text-decoration:none;font:900 30px/1 system-ui}.back:hover{background:#234565}@media(max-width:600px){.hud{top:10px}.pill{padding:7px 10px;font-size:13px}.panel{padding:23px 17px}.back{width:42px;height:42px;font-size:27px}}</style></head><body>
-<a class="back" href="../" aria-label="Επιστροφή">←</a><canvas id="game" width="960" height="540"></canvas><div class="hud"><div class="pill">⏱ <span id="time">0.0</span>s</div><div class="pill">🏃 Απόσταση: <span id="distance">0</span>m</div></div>
-<div class="overlay" id="startScreen"><div class="panel"><div style="font-size:58px">🌾 🧑‍🌾 🐐</div><h1>ΚΕΝΕΡΟΥΣ: Η ΚΑΤΣΙΚΟΚΑΤΑΔΙΩΞΗ</h1><p>Ο Κένερους απολαμβάνει μια ήσυχη μέρα στο χωράφι… μέχρι που εμφανίζεται η κατσίκα! Τρέξε όσο πιο μακριά μπορείς.</p><p>Κίνηση με βελάκια ή WASD. Εναλλακτικά, μετακίνησε τον χαρακτήρα με το ποντίκι.</p><button class="btn" id="start">ΠΑΙΞΕ ΤΩΡΑ</button></div></div>
-<div class="overlay hidden" id="deadScreen"><div class="panel"><div class="wasted">WASTED</div><div class="deadtext">ΣΕ ΕΦΑΓΕ Η ΚΑΤΣΙΚΑ ΤΟΥ ΚΕΝΕΡΟΥΣ</div><p>Έτρεξες για <b id="finalTime">0</b> δευτερόλεπτα.</p><button class="btn" id="again">PLAY AGAIN</button></div></div>
+:root{color-scheme:dark;--gold:#ffd166}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:18px;background:radial-gradient(circle at 50% 12%,#31577b,#101a2d 68%,#080e19);color:#fff;font-family:system-ui,Arial,sans-serif}
+.wrap{width:min(100%,1000px)}
+header{padding-top:42px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:clamp(22px,4vw,34px);margin:0;color:var(--gold)}
+.stats{display:flex;gap:9px;flex-wrap:wrap}
+.stat{background:#ffffff12;border:1px solid #ffffff25;border-radius:12px;padding:8px 13px;font-weight:750}
+.stage{position:relative}
+canvas{width:100%;aspect-ratio:16/9;height:auto;display:block;border:2px solid #ffffff35;border-radius:18px;background:#152b45;box-shadow:0 18px 55px #0008;touch-action:manipulation}
+.message{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.panel{background:#0b1725ed;border:1px solid #ffffff40;border-radius:18px;padding:24px;width:min(88%,520px);box-shadow:0 12px 45px #0009}
+.panel h2{color:var(--gold);margin:0 0 8px;font-size:clamp(25px,5vw,38px)}
+.panel p{margin:0 0 16px;color:#e4edf8;line-height:1.5}
+button{border:0;border-radius:10px;padding:12px 22px;background:var(--gold);color:#251b0b;font-weight:850;cursor:pointer;font-size:16px}
+button:hover{filter:brightness(1.08)}
+.hidden{display:none!important}
+.below{margin-top:12px}
+.hint{color:#d5e0ee;font-size:13px;line-height:1.5;margin-top:10px}
+.wasted{font-size:clamp(54px,12vw,100px);font-weight:1000;letter-spacing:5px;color:#d51f25;text-shadow:5px 5px 0 #111,-2px -2px 0 #fff;line-height:1;margin:0 0 12px;transform:rotate(-5deg)}
+.deadtext{font-size:clamp(18px,3vw,26px);font-weight:950;color:#fff;margin:12px 0 22px;text-shadow:0 3px 4px #000}
+.gamehub-back{position:fixed;top:12px;left:12px;z-index:10000;display:inline-flex;align-items:center;justify-content:center;padding:8px 13px;border:1px solid #ffffff65;border-radius:12px;background:#102238ef;color:#fff;text-decoration:none;font:900 22px/1 system-ui,sans-serif;box-shadow:0 4px 14px #0004;min-width:46px;min-height:44px}
+.gamehub-back:hover{background:#234565}
+@media(max-width:560px){body{padding:9px}.stat{padding:7px 9px;font-size:13px}.panel{padding:16px}header{padding-top:45px}}
+</style></head><body>
+<a class="gamehub-back" href="../" aria-label="Επιστροφή">←</a>
+<div class="wrap">
+<header>
+<h1>🐐 Κενέρους: Η Κατσικοκαταδίωξη</h1>
+<div class="stats" aria-live="polite">
+<div class="stat">Χρόνος: <span id="time">0.0</span>s</div>
+<div class="stat">Απόσταση: <span id="distance">0</span>m</div>
+</div>
+</header>
+<div class="stage">
+<canvas id="game" width="960" height="540" aria-label="Απόφυγε την κατσίκα"></canvas>
+<div class="message" id="startScreen"><div class="panel"><div style="font-size:48px">🌾 🧑‍🌾 🐐</div><h2>ΚΕΝΕΡΟΥΣ: Η ΚΑΤΣΙΚΟΚΑΤΑΔΙΩΞΗ</h2><p>Ο Κένερους απολαμβάνει μια ήσυχη μέρα στο χωράφι… μέχρι που εμφανίζεται η κατσίκα! Τρέξε όσο πιο μακριά μπορείς.</p><p>Κίνηση με βελάκια ή WASD. Εναλλακτικά, μετακίνησε τον χαρακτήρα με το ποντίκι.</p><button id="start">ΠΑΙΞΕ ΤΩΡΑ</button></div></div>
+<div class="message hidden" id="deadScreen"><div class="panel"><div class="wasted">WASTED</div><div class="deadtext">ΣΕ ΕΦΑΓΕ Η ΚΑΤΣΙΚΑ ΤΟΥ ΚΕΝΕΡΟΥΣ</div><p>Έτρεξες για <b id="finalTime">0</b> δευτερόλεπτα.</p><button id="again">PLAY AGAIN</button></div></div>
+</div>
+<div class="below"><div class="hint">Χειρισμός: κούνησε το ποντίκι ή το δάχτυλο μέσα στο πλαίσιο για να μετακινηθείς. Εναλλακτικά: W / A / S / D ή τα βελάκια.</div></div>
+</div>
 <script>(()=>{'use strict';const c=document.getElementById('game'),x=c.getContext('2d'),$=id=>document.getElementById(id),W=960,H=540,img=new Image();img.src='assets/kenorous.webp';const goatImg=new Image();goatImg.src='assets/goaty.webp';let p,g,run=false,last=0,elapsed=0,raf=0,mouse=null,keys={},t=0;const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function reset(){p={x:W*.32,y:H*.56,r:28};g={x:W*.78,y:H*.3,r:31};elapsed=0;t=0;mouse=null;$('time').textContent='0.0';$('distance').textContent='0'}
 function start(){cancelAnimationFrame(raf);reset();$('startScreen').classList.add('hidden');$('deadScreen').classList.add('hidden');run=true;last=performance.now();raf=requestAnimationFrame(loop)}$('start').onclick=start;$('again').onclick=start;
 c.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect();mouse={x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}});addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-function update(dt){elapsed+=dt;t+=dt;let dx=0,dy=0;if(keys.arrowleft||keys.a)dx--;if(keys.arrowright||keys.d)dx++;if(keys.arrowup||keys.w)dy--;if(keys.arrowdown||keys.s)dy++;let speed=270;if(dx||dy){let n=Math.hypot(dx,dy);p.x+=dx/n*speed*dt;p.y+=dy/n*speed*dt;mouse=null}else if(mouse){let mx=mouse.x-p.x,my=mouse.y-p.y,d=Math.hypot(mx,my);if(d>5){let step=Math.min(d,speed*dt);p.x+=mx/d*step;p.y+=my/d*step}}p.x=clamp(p.x,45,W-45);p.y=clamp(p.y,95,H-45);let ax=p.x-g.x,ay=p.y-g.y,d=Math.hypot(ax,ay)||1,gs=118+Math.min(elapsed*3.1,115);g.x+=ax/d*gs*dt;g.y+=ay/d*gs*dt;$('time').textContent=elapsed.toFixed(1);$('distance').textContent=Math.floor(elapsed*2.7);if(d<p.r+g.r+7)die()}
+function update(dt){elapsed+=dt;t+=dt;let dx=0,dy=0;if(keys.arrowleft||keys.a)dx--;if(keys.arrowright||keys.d)dx++;if(keys.arrowup||keys.w)dy--;if(keys.arrowdown||keys.s)dy++;let speed=270;if(dx||dy){let n=Math.hypot(dx,dy);p.x+=dx/n*speed*dt;p.y+=dy/n*speed*dt;mouse=null}else if(mouse){let mx=mouse.x-p.x,my=mouse.y-p.y,d=Math.hypot(mx,my);if(d>5){let step=Math.min(d,speed*dt);p.x+=mx/d*step;p.y+=my/d*step}}p.x=clamp(p.x,45,W-45);p.y=clamp(p.y,95,H-45);let ax=p.x-g.x,ay=p.y-g.y,d=Math.hypot(ax,ay)||1,gs=92+Math.min(elapsed*1.55,58);g.x+=ax/d*gs*dt;g.y+=ay/d*gs*dt;$('time').textContent=elapsed.toFixed(1);$('distance').textContent=Math.floor(elapsed*2.7);if(d<p.r+g.r+7)die()}
 function die(){if(!run)return;run=false;cancelAnimationFrame(raf);$('finalTime').textContent=elapsed.toFixed(1);$('deadScreen').classList.remove('hidden')}
 function ground(){let gr=x.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#83a957');gr.addColorStop(1,'#365b32');x.fillStyle=gr;x.fillRect(0,0,W,H);for(let i=0;i<110;i++){let xx=(i*137+t*12)%W,yy=(i*79)%H;x.strokeStyle=i%2?'#b4c87555':'#233f2755';x.lineWidth=2;x.beginPath();x.moveTo(xx,yy);x.lineTo(xx-5,yy-10);x.moveTo(xx,yy);x.lineTo(xx+6,yy-8);x.stroke()}x.fillStyle='#d5c18a';x.fillRect(0,65,W,7);x.fillRect(0,H-15,W,15);for(let i=0;i<12;i++){let xx=i*88+20;x.fillStyle='#5c442a';x.fillRect(xx,35,7,42);x.fillStyle='#e2d09c';x.fillRect(xx-4,33,15,5)}}
 function farmer(){x.save();x.translate(p.x,p.y);x.fillStyle='#0005';x.beginPath();x.ellipse(0,54,38,12,0,0,7);x.fill();if(img.complete&&img.naturalWidth)x.drawImage(img,-53,-71,106,142);else{x.font='90px serif';x.textAlign='center';x.fillText('🧑‍🌾',0,35)}x.restore()}
-function goat(){x.save();x.translate(g.x,g.y);x.rotate(Math.atan2(p.y-g.y,p.x-g.x));x.fillStyle='#0005';x.beginPath();x.ellipse(0,31,37,11,0,0,7);x.fill();if(goatImg.complete&&goatImg.naturalWidth){x.drawImage(goatImg,-70,-53,140,106)}else{x.font='76px serif';x.textAlign='center';x.textBaseline='middle';x.fillText('🐐',0,0)}x.restore()}
+function goat(){x.save();x.translate(g.x,g.y);x.scale(p.x<g.x?-1:1,1);x.fillStyle='#0005';x.beginPath();x.ellipse(0,31,37,11,0,0,7);x.fill();if(goatImg.complete&&goatImg.naturalWidth){x.drawImage(goatImg,-70,-53,140,106)}else{x.font='76px serif';x.textAlign='center';x.textBaseline='middle';x.fillText('🐐',0,0)}x.restore()}
 function draw(){ground();for(let i=0;i<5;i++){x.fillStyle='#ffffff18';x.beginPath();x.arc(120+i*190,120+(i%2)*280,18,0,7);x.fill()}farmer();goat();x.fillStyle='#fff';x.font='bold 14px system-ui';x.fillText('ΜΗΝ ΑΦΗΣΕΙΣ ΤΗΝ ΚΑΤΣΙΚΑ ΝΑ ΣΕ ΠΙΑΣΕΙ!',20,H-27)}
 function loop(now){if(!run)return;let dt=Math.min((now-last)/1000,.033);last=now;update(dt);draw();if(run)raf=requestAnimationFrame(loop)}reset();draw()})();</script></body></html>
