@@ -25,5 +25,14 @@
     "url": "clucky-flight/",
     "emoji": "🐔",
     "status": "available"
+  },
+  {
+    "id": "kenorous-goat-chase",
+    "title": "Κενέρους: Η Κατσικοκαταδίωξη",
+    "description": "Τρέξε να ξεφύγεις από την κατσίκα του Κένερους!",
+    "category": "Arcade",
+    "url": "kenorous-goat-chase/",
+    "emoji": "🐐",
+    "status": "available"
   }
 ]
