@@ -43,5 +43,14 @@
     "url": "kota-strike/",
     "emoji": "🐔",
     "status": "available"
+  },
+  {
+    "id": "tsoureki-snake",
+    "title": "Τσουρέκι Snake",
+    "description": "Το κλασικό φιδάκι με κεφάλι τον Κένερους και τσουρέκια αντί για μήλα!",
+    "category": "Arcade",
+    "url": "tsoureki-snake/",
+    "emoji": "🥨",
+    "status": "available"
   }
 ]
