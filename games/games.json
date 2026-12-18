@@ -34,5 +34,14 @@
     "url": "kenorous-goat-chase/",
     "emoji": "🐐",
     "status": "available"
+  },
+  {
+    "id": "kota-strike",
+    "title": "KOTA-STRIKE",
+    "description": "First-person 3D single-player shooter. Βρες και πέτυχε τις κότες!",
+    "category": "Action",
+    "url": "kota-strike/",
+    "emoji": "🐔",
+    "status": "available"
   }
 ]

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#111820">
+<title>KOTA-STRIKE</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;color:#fff;font-family:Arial,Helvetica,sans-serif}#game{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}.hud{position:fixed;inset:0;pointer-events:none;z-index:2}.topbar{position:absolute;top:18px;left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;width:max-content;max-width:calc(100% - 24px)}.badge{background:#07111dcc;border:1px solid #ffffff35;border-radius:10px;padding:10px 15px;font-weight:900;letter-spacing:.5px;text-shadow:0 2px 3px #000}.brand{color:#ffd166;font-size:20px;letter-spacing:2px}.crosshair{position:absolute;left:50%;top:50%;width:24px;height:24px;transform:translate(-50%,-50%)}.crosshair:before,.crosshair:after{content:"";position:absolute;background:#fff;box-shadow:0 0 4px #000}.crosshair:before{width:2px;height:22px;left:11px;top:1px}.crosshair:after{height:2px;width:22px;top:11px;left:1px}.bottom{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center;white-space:nowrap}.ammo{font-size:23px}.hint{position:absolute;bottom:20px;left:20px;color:#ffffffbb;font-size:12px;text-shadow:0 2px 3px #000}.overlay{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:20px;background:#05090dcc}.panel{width:min(560px,94vw);padding:34px 28px;text-align:center;border:1px solid #ffffff35;border-radius:18px;background:linear-gradient(145deg,#1d2b37f5,#0b111af7);box-shadow:0 24px 80px #000b}.logo{font-size:clamp(38px,9vw,76px);font-weight:1000;letter-spacing:3px;color:#ffd166;text-shadow:4px 4px 0 #7c311d;margin:0 0 6px}.sub{color:#b9c9d5;letter-spacing:4px;font-weight:800;margin-bottom:20px}.panel p{line-height:1.6;color:#e2e8ef}.btn{border:0;border-radius:9px;padding:14px 28px;background:#ffd166;color:#1b1608;font-size:17px;font-weight:1000;letter-spacing:1px;cursor:pointer}.btn:hover{filter:brightness(1.1)}.hidden{display:none!important}.bigscore{font-size:52px;font-weight:1000;color:#ffd166;margin:10px}.status{position:absolute;top:78px;left:50%;transform:translateX(-50%);font-weight:900;color:#ffd166;text-shadow:0 2px 4px #000}.back{position:fixed;z-index:10;top:14px;left:14px;width:46px;height:44px;display:grid;place-items:center;border:1px solid #ffffff55;border-radius:10px;background:#07111dcc;color:#fff;text-decoration:none;font:900 25px/1 Arial;backdrop-filter:blur(8px)}.back:hover{background:#283c4c}@media(max-width:700px){.topbar{top:12px;gap:6px}.badge{padding:8px 10px;font-size:12px}.brand{font-size:15px}.hint{display:none}.bottom{bottom:12px}.panel{padding:25px 18px}}
+</style>
+</head>
+<body>
+<a class="back" href="../" aria-label="Επιστροφή στο Game Hub">←</a>
+<canvas id="game"></canvas>
+<div class="hud" id="hud" style="display:none">
+ <div class="topbar"><div class="badge brand">🐔 KOTA-STRIKE</div><div class="badge">SCORE <span id="score">0</span></div><div class="badge">ΚΟΤΕΣ <span id="kills">0</span></div></div>
+ <div class="crosshair"></div><div class="status" id="status"></div>
+ <div class="bottom"><div class="badge ammo">🔫 <span id="ammo">12</span> / <span id="reserve">60</span></div></div>
+ <div class="hint">WASD: Κίνηση · Ποντίκι: Στόχευση · Κλικ: Πυροβολισμός · R: Γέμισμα · Shift: Τρέξιμο · ESC: Παύση</div>
+</div>
+<div class="overlay" id="menu"><div class="panel"><div class="logo">KOTA-STRIKE</div><div class="sub">SINGLE PLAYER · CHICKEN HUNT</div><p>Μόνος σου στο πεδίο. Ο στόχος είναι ένας: βρες τις κότες και πέτυχε όσο περισσότερες μπορείς.</p><p><b>WASD</b> κίνηση · <b>Ποντίκι</b> στόχευση · <b>Κλικ</b> πυροβολισμός · <b>R</b> γέμισμα · <b>Shift</b> τρέξιμο</p><button class="btn" id="start">START GAME</button></div></div>
+<div class="overlay hidden" id="pause"><div class="panel"><div class="logo" style="font-size:54px">PAUSED</div><p>Το πεδίο περιμένει. Πάτησε για να συνεχίσεις.</p><button class="btn" id="resume">CONTINUE</button></div></div>
+<div class="overlay hidden" id="end"><div class="panel"><div class="logo">MISSION END</div><div class="bigscore" id="finalScore">0</div><p>Κότες πέτυχαν!</p><button class="btn" id="restart">PLAY AGAIN</button></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+(()=>{
+const canvas=document.getElementById('game'),$=id=>document.getElementById(id);
+let renderer,scene,camera,clock,active=false,locked=false,score=0,kills=0,ammo=12,reserve=60,reloading=false,shotAt=0,spawnTimer=0,gameTime=0;
+const keys={},chickens=[],targets=[],raycaster=new THREE.Raycaster(),forward=new THREE.Vector3(),right=new THREE.Vector3(),move=new THREE.Vector3();
+const PI=Math.PI;
+try{
+renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+scene=new THREE.Scene();scene.background=new THREE.Color(0x9ac4d5);scene.fog=new THREE.Fog(0x9ac4d5,35,105);
+camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.1,180);camera.position.set(0,1.7,12);camera.rotation.order='YXZ';clock=new THREE.Clock();
+scene.add(new THREE.HemisphereLight(0xdff4ff,0x596044,2.1));
+const sun=new THREE.DirectionalLight(0xffedcf,2.3);sun.position.set(-18,28,12);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+const mat=(color,rough=.9)=>new THREE.MeshStandardMaterial({color,roughness:rough});
+const grass=mat(0x647b42),concrete=mat(0x8b8b7b),wood=mat(0x76513a),dark=mat(0x303b40),metal=mat(0x59636a,.5);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(150,150),grass);floor.rotation.x=-PI/2;floor.position.y=0;floor.receiveShadow=true;scene.add(floor);
+function box(x,y,z,w,h,d,m){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+for(let i=0;i<34;i++){const a=i*2.399,r=18+(i%6)*5;box(Math.cos(a)*r,1.2,Math.sin(a)*r,2.8,2.4,2.8,i%3?concrete:wood)}
+for(let i=0;i<12;i++){const x=-30+i*5;box(x,1,-32,4,2,1.2,wood)}
+// Industrial yard props and target range landmarks
+for(let i=0;i<9;i++){let x=-26+i*6;const pole=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,5,8),dark);pole.position.set(x,2.5,-24);scene.add(pole);const lamp=new THREE.PointLight(0xffd69a,.35,8);lamp.position.set(x,4.7,-24);scene.add(lamp)}
+// Weapon model attached to camera
+const weapon=new THREE.Group();camera.add(weapon);weapon.position.set(.34,-.3,-.65);
+const gunBody=new THREE.Mesh(new THREE.BoxGeometry(.18,.18,.62),dark);gunBody.position.z=-.12;weapon.add(gunBody);
+const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.48,10),metal);barrel.rotation.x=PI/2;barrel.position.set(0,.02,-.52);weapon.add(barrel);
+const grip=new THREE.Mesh(new THREE.BoxGeometry(.12,.25,.16),wood);grip.position.set(0,-.17,.04);grip.rotation.x=-.2;weapon.add(grip);
+const muzzle=new THREE.PointLight(0xffc66d,0,4);muzzle.position.set(0,.02,-.78);weapon.add(muzzle);
+function chicken(){
+ const root=new THREE.Group();root.userData.chicken=true;
+ const white=mat(0xf1e8d1),wingmat=mat(0xd6c6a5),orange=mat(0xe98b28),red=mat(0xc9362e),black=mat(0x171b1e),eye=mat(0xffffff),pupil=mat(0x171717);
+ function sph(parent,m,x,y,z,sx,sy,sz){const o=new THREE.Mesh(new THREE.SphereGeometry(1,12,10),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;parent.add(o);return o}
+ sph(root,white,0,.72,0,.48,.58,.68);sph(root,white,0,1.43,-.12,.36,.4,.36);
+ // beak and comb
+ const beak=new THREE.Mesh(new THREE.ConeGeometry(.14,.28,5),orange);beak.rotation.x=PI/2;beak.position.set(0,1.37,-.52);root.add(beak);
+ for(let i=0;i<3;i++)sph(root,red,-.13+i*.13,1.83,-.12,.09,.16,.09);
+ sph(root,red,0,1.13,-.45,.12,.17,.1);
+ for(const side of [-1,1]){sph(root,wingmat,side*.4,.83,-.02,.16,.34,.42);sph(root,eye,side*.15,1.48,-.43,.09,.11,.045);sph(root,pupil,side*.15,1.48,-.472,.04,.055,.025);
+ const leg=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.42,7),orange);leg.position.set(side*.17,.25,.02);root.add(leg);
+ const foot=new THREE.Mesh(new THREE.BoxGeometry(.18,.06,.22),orange);foot.position.set(side*.17,.06,-.06);root.add(foot)}
+ for(let i=0;i<4;i++){const feather=new THREE.Mesh(new THREE.ConeGeometry(.09,.38,7),white);feather.position.set((i-1.5)*.13,.95,.62);feather.rotation.x=PI/2.5;root.add(feather)}
+ root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});return root;
+}
+function spawnChicken(){const c=chicken(),a=Math.random()*PI*2,r=14+Math.random()*30;c.position.set(camera.position.x+Math.sin(a)*r,.0,camera.position.z-Math.cos(a)*r);c.userData={chicken:true,dir:Math.random()*PI*2,speed:1+Math.random()*1.3,phase:Math.random()*8,hit:false};scene.add(c);chickens.push(c);targets.push(c)}
+function populate(){for(let i=0;i<13;i++)spawnChicken()}
+function removeChicken(c){scene.remove(c);const i=chickens.indexOf(c);if(i>=0)chickens.splice(i,1);const j=targets.indexOf(c);if(j>=0)targets.splice(j,1)}
+function setHUD(){$('score').textContent=score;$('kills').textContent=kills;$('ammo').textContent=ammo;$('reserve').textContent=reserve}
+function begin(){score=0;kills=0;ammo=12;reserve=60;gameTime=0;reloading=false;camera.position.set(0,1.7,12);camera.rotation.set(0,0,0);for(const c of [...chickens])removeChicken(c);populate();setHUD();$('menu').classList.add('hidden');$('end').classList.add('hidden');$('pause').classList.add('hidden');$('hud').style.display='block';active=true;clock.start();canvas.requestPointerLock?.()}
+function reload(){if(!active||reloading||ammo===12||reserve<=0)return;reloading=true;$('status').textContent='RELOADING';setTimeout(()=>{if(!active){reloading=false;return}const n=Math.min(12-ammo,reserve);ammo+=n;reserve-=n;reloading=false;$('status').textContent='';setHUD()},1150)}
+function shoot(){if(!active||!locked||reloading||performance.now()-shotAt<180)return;shotAt=performance.now();if(ammo<=0){$('status').textContent='PRESS R TO RELOAD';return}ammo--;setHUD();muzzle.intensity=3;setTimeout(()=>muzzle.intensity=0,55);weapon.position.z=-.65+.045;setTimeout(()=>weapon.position.z=-.65,70);
+raycaster.setFromCamera(new THREE.Vector2(0,0),camera);const hits=raycaster.intersectObjects(targets,true);if(hits.length){let obj=hits[0].object;while(obj&&!obj.userData.chicken)obj=obj.parent;if(obj){kills++;score+=100;const pos=obj.position.clone();for(let i=0;i<8;i++){const feather=new THREE.Mesh(new THREE.SphereGeometry(.055,5,5),mat(i%2?0xf5e8ce:0xd9c7a6));feather.position.copy(pos).add(new THREE.Vector3((Math.random()-.5),1+Math.random(),(Math.random()-.5)));scene.add(feather);setTimeout(()=>scene.remove(feather),650)}removeChicken(obj);$('status').textContent='+100';setTimeout(()=>{if($('status').textContent==='+100')$('status').textContent=''},400);setHUD()}}}
+function pause(){if(!active)return;active=false;$('pause').classList.remove('hidden');$('hud').style.display='none'}
+function resume(){ $('pause').classList.add('hidden');$('hud').style.display='block';active=true;clock.start();canvas.requestPointerLock?.()}
+function end(){active=false;document.exitPointerLock?.();$('hud').style.display='none';$('finalScore').textContent=score;$('end').classList.remove('hidden')}
+$('start').addEventListener('click',begin);$('restart').addEventListener('click',begin);$('resume').addEventListener('click',resume);
+document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===canvas;if(active&&!locked)pause()});
+document.addEventListener('mousemove',e=>{if(!active||!locked)return;camera.rotation.y-=e.movementX*.0022;camera.rotation.x-=e.movementY*.0022;camera.rotation.x=Math.max(-1.35,Math.min(1.35,camera.rotation.x))});
+document.addEventListener('mousedown',e=>{if(e.button===0)shoot()});
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyR')reload();if(e.code==='Escape'&&active)pause()});
+document.addEventListener('keyup',e=>keys[e.code]=false);
+function animate(){requestAnimationFrame(animate);if(!renderer)return;const dt=Math.min(clock.getDelta(),.04);if(active){gameTime+=dt;forward.set(-Math.sin(camera.rotation.y),0,-Math.cos(camera.rotation.y));right.set(Math.cos(camera.rotation.y),0,-Math.sin(camera.rotation.y));move.set(0,0,0);if(keys.KeyW)move.add(forward);if(keys.KeyS)move.sub(forward);if(keys.KeyD)move.add(right);if(keys.KeyA)move.sub(right);if(move.lengthSq()){move.normalize().multiplyScalar((keys.ShiftLeft||keys.ShiftRight?9:5.5)*dt);camera.position.add(move)}camera.position.x=Math.max(-38,Math.min(38,camera.position.x));camera.position.z=Math.max(-42,Math.min(42,camera.position.z));for(const c of chickens){c.userData.phase+=dt*4;c.position.x+=Math.sin(c.userData.dir)*c.userData.speed*dt;c.position.z+=Math.cos(c.userData.dir)*c.userData.speed*dt;if(Math.random()<.006)c.userData.dir+=(Math.random()-.5)*2;c.position.x=Math.max(-43,Math.min(43,c.position.x));c.position.z=Math.max(-47,Math.min(47,c.position.z));c.rotation.y=c.userData.dir;c.position.y=Math.abs(Math.sin(c.userData.phase))*.045}spawnTimer+=dt;if(chickens.length<13&&spawnTimer>1.3){spawnTimer=0;spawnChicken()}if(gameTime>180)end();}renderer.render(scene,camera)}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight)});
+}catch(err){document.getElementById('menu').innerHTML='<div class="panel"><div class="logo">KOTA-STRIKE</div><p>Δεν ήταν δυνατή η φόρτωση των 3D γραφικών. Έλεγξε τη σύνδεσή σου και ανανέωσε τη σελίδα.</p><p style="font-size:12px;color:#9eabb7">'+String(err.message||err)+'</p></div>'}
+})();
+</script>
+</body></html>
