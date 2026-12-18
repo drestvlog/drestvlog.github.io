@@ -33,7 +33,7 @@ renderer=new THREE.WebGLRenderer({canvas,antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 scene=new THREE.Scene();scene.background=new THREE.Color(0x9ac4d5);scene.fog=new THREE.Fog(0x9ac4d5,35,105);
-camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.1,180);camera.position.set(0,1.7,12);camera.rotation.order='YXZ';clock=new THREE.Clock();
+camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.1,180);camera.position.set(0,1.7,12);camera.rotation.order='YXZ';scene.add(camera);clock=new THREE.Clock();
 scene.add(new THREE.HemisphereLight(0xdff4ff,0x596044,2.1));
 const sun=new THREE.DirectionalLight(0xffedcf,2.3);sun.position.set(-18,28,12);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
 const mat=(color,rough=.9)=>new THREE.MeshStandardMaterial({color,roughness:rough});
